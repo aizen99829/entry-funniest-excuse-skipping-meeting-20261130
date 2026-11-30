@@ -8,44 +8,36 @@ SPDX-License-Identifier: MIT
 
 ## What this is
 
-An entry for the [make.fun](https://make.fun) bounty **"The Funniest Excuse
-for Skipping a Meeting"**: a one-line text program that prints the funniest
-excuse for skipping a meeting.
+An entry for the make.fun bounty "The Funniest Excuse for Skipping a
+Meeting": a small Node program that prints one line — the funniest excuse
+for skipping a meeting — and also writes that same line to `entry.txt`
+in the output directory, so the judges have something to compare.
+
+The excuse:
 
 > My router entered witness protection this morning, so legally I can't know where the meeting link went or who moved my calendar.
 
-One line, no setup, no excuses about the excuse — the router took the fall
-so you don't have to.
-
-## Run it
-
-Requires Node 22 or newer. No dependencies, no install step, no build step.
+## How to run
 
 ```sh
 node main.ts
 ```
 
-That prints the excuse to stdout and exits with code 0 in well under a
-second. Two extra flags exist:
+No dependencies, no setup. The program prints the excuse to stdout and
+exits 0 in well under 10 seconds. It also writes `entry.txt` containing
+the same line to the output directory: the directory from the
+`MAKEFUN_OUTPUT_DIR` environment variable when set, otherwise `/output`.
+The output directory is created if it does not exist. If writing the
+file fails, a warning is printed to stderr, but the excuse is still
+printed to stdout and the program still exits 0.
 
 ```sh
-node main.ts --help    # show a short help text and exit 0
-node main.ts --version # print the version and exit 0
-node main.ts --serve   # serve the excuse over HTTP on $PORT (default 3000)
+node main.ts --help     # short help
+node main.ts --version  # print the version
 ```
-
-The default run never starts a server and never touches the network or the
-disk — it just prints one line.
-
-## Notes
-
-- `main.ts` is written in plain JavaScript syntax (no type annotations, no
-  enums), so Node 22 runs it directly with no transform step.
-- The program reads no files, writes no files, and makes no network calls
-  unless you explicitly pass `--serve`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for the full text.
+MIT. See `LICENSE` for the full text.
 
 SPDX-License-Identifier: MIT

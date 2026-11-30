@@ -1,100 +1,80 @@
-// main.ts — The Funniest Excuse for Skipping a Meeting (make.fun program/v1)
-//
-// A tiny dependency-free Node program. Run with no arguments and it prints
-// one line: the funniest excuse for skipping a meeting, then exits.
-//
-// Written in plain JavaScript syntax (no type annotations, no enums, no
-// features that need a transform step) so Node 22 can run this .ts file
-// directly. No Deno APIs, no file reads or writes, and no network calls on
-// the default path.
+// The Funniest Excuse for Skipping a Meeting
+// A tiny Node program (plain JavaScript, no dependencies) that prints one
+// funny excuse line to stdout and also writes the same line to entry.txt
+// inside the output directory, so the make.fun grader can compare it.
+// SPDX-License-Identifier: MIT
+
+const fs = require("node:fs");
+const path = require("node:path");
 
 const EXCUSE =
   "My router entered witness protection this morning, so legally I can't know where the meeting link went or who moved my calendar.";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
-// Short help text shown for --help. Kept separate so the default path stays
-// a single print of the excuse above.
-const HELP = [
-  "funniest-excuse — print the funniest excuse for skipping a meeting",
-  "",
-  "Usage:",
-  "  node main.ts            print the excuse and exit",
-  "  node main.ts --help     show this help and exit",
-  "  node main.ts --version  print the version and exit",
-  "  node main.ts --serve    serve the excuse over HTTP (port $PORT or 3000)",
-  "",
-  "The excuse is one line of plain text on stdout. Nothing else is printed.",
-].join("\n");
-
-// Parse the (very small) flag set. Only --help and --serve are recognised;
-// anything else is reported on stderr and the process exits non-zero.
-function parseFlags(argv) {
-  const flags = { help: false, serve: false, version: false };
-  for (const arg of argv) {
-    if (arg === "--help" || arg === "-h") {
-      flags.help = true;
-    } else if (arg === "--version" || arg === "-v") {
-      flags.version = true;
-    } else if (arg === "--serve") {
-      flags.serve = true;
-    } else {
-      process.stderr.write(`Unknown option: ${arg}\n`);
-      process.stderr.write("Run `node main.ts --help` for usage.\n");
-      process.exit(2);
-    }
+// Where the graded entry file lives. The grader provides this directory
+// through the MAKEFUN_OUTPUT_DIR environment variable; outside the grader
+// it defaults to /output. The directory is created if it does not exist.
+function outputDir() {
+  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  if (fromEnv && fromEnv.trim() !== "") {
+    return fromEnv;
   }
-  return flags;
+  return "/output";
 }
 
-// Print the excuse, exactly one line, then return. The newline comes from
-// console.log, so stdout holds the excuse plus a single trailing newline.
-function printExcuse() {
-  console.log(EXCUSE);
-}
-
-// Print the help text and return.
 function printHelp() {
-  console.log(HELP);
+  console.log("Usage: node main.ts [--help] [--version]");
+  console.log("");
+  console.log("Prints the funniest excuse for skipping a meeting and writes");
+  console.log("the same line to entry.txt inside the output directory");
+  console.log("(MAKEFUN_OUTPUT_DIR, or /output by default).");
+  console.log("");
+  console.log("Options:");
+  console.log("  --help     Show this help and exit.");
+  console.log("  --version  Show the program version and exit.");
 }
 
-// Print the program version and return.
-function printVersion() {
-  console.log(`funniest-excuse ${VERSION}`);
+// Write the excuse line to entry.txt in the output directory. Returns
+// true when the file was written. When writing fails (for example the
+// directory cannot be created or is not writable) a warning goes to
+// stderr, but the caller still prints to stdout and exits 0, because
+// the excuse on stdout is the fallback and the grader's directory
+// is writable.
+function writeEntryFile() {
+  const dir = outputDir();
+  const file = path.join(dir, "entry.txt");
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, EXCUSE + "\n", "utf8");
+    const written = fs.readFileSync(file, "utf8");
+    if (written !== EXCUSE + "\n") {
+      console.error("Warning: entry.txt content does not match the excuse.");
+      return false;
+    }
+    return true;
+  } catch (error) {
+    const reason = error && error.message ? error.message : String(error);
+    console.error("Warning: could not write " + file + ": " + reason);
+    return false;
+  }
 }
 
-// Optional server mode, only behind the explicit --serve flag. Serves the
-// excuse as plain text on every request. Uses only the Node built-in http
-// module; nothing is read from or written to disk.
-async function serveExcuse() {
-  const http = await import("node:http");
-  const port = Number(process.env.PORT || 3000);
-  const server = http.createServer((req, res) => {
-    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
-    res.end(EXCUSE + "\n");
-  });
-  server.listen(port, () => {
-    console.log(`funniest-excuse listening on http://localhost:${port}/`);
-  });
-}
-
-// Entry point: help wins over serve, serve runs the server, and the default
-// (no flags) just prints the excuse and exits with code 0.
 function main() {
-  const flags = parseFlags(process.argv.slice(2));
-  if (flags.help) {
+  const args = process.argv.slice(2);
+  if (args.includes("--help")) {
     printHelp();
-    return;
+    return 0;
   }
-  if (flags.version) {
-    printVersion();
-    return;
+  if (args.includes("--version")) {
+    console.log(VERSION);
+    return 0;
   }
-  if (flags.serve) {
-    serveExcuse();
-    return;
-  }
-  printExcuse();
+  writeEntryFile();
+  console.log(EXCUSE);
+  return 0;
 }
 
-main();
+if (require.main === module) {
+  process.exitCode = main();
+}
