@@ -6,70 +6,46 @@
 
 SPDX-License-Identifier: MIT
 
-A make.fun entry for the bounty **"The Funniest Excuse for Skipping a Meeting"**:
-one program, one line, one excuse — the funniest reason to skip a meeting
-we could fit in a single sentence.
+## What this is
 
-## The excuse
+An entry for the [make.fun](https://make.fun) bounty **"The Funniest Excuse
+for Skipping a Meeting"**: a one-line text program that prints the funniest
+excuse for skipping a meeting.
 
 > My router entered witness protection this morning, so legally I can't know where the meeting link went or who moved my calendar.
 
-Why this one: a single vivid absurd image (the router in witness
-protection), delivered deadpan as if it were a perfectly reasonable
-legal situation, with a small escalation at the end — first the link
-is gone, then the calendar itself has been moved by persons unknown.
-No list, no long explanation, no generic cliché about traffic or
-alarm clocks. Just one router, one secret identity, and a meeting
-that can no longer be found.
+One line, no setup, no excuses about the excuse — the router took the fall
+so you don't have to.
 
 ## Run it
 
-Requires Node.js (the grader uses Node 22). No dependencies, nothing
-to install:
+Requires Node 22 or newer. No dependencies, no install step, no build step.
 
 ```sh
-node index.js
+node main.ts
 ```
 
-That prints the excuse to stdout and exits with code 0 in well under
-a second. It reads no files, writes no files, and opens no network
-connections in this mode.
-
-## Optional flags
+That prints the excuse to stdout and exits with code 0 in well under a
+second. Two extra flags exist:
 
 ```sh
-node index.js --help            # short usage note, exits 0
-node index.js --serve           # tiny HTTP server on port 3000
-node index.js --serve --port 8080
+node main.ts --help    # show a short help text and exit 0
+node main.ts --version # print the version and exit 0
+node main.ts --serve   # serve the excuse over HTTP on $PORT (default 3000)
 ```
 
-`--serve` is the only mode that keeps running; it answers every HTTP
-request with the same excuse as plain text. The default mode (no
-arguments) always prints once and exits — that is what the grader
-runs, so it is kept fast and boring on purpose.
+The default run never starts a server and never touches the network or the
+disk — it just prints one line.
 
-## How it works
+## Notes
 
-`index.js` is a single dependency-free Node program:
-
-1. It holds the excuse in one constant (`EXCUSE`).
-2. It recognises `--help`, `--serve` and `--port` and ignores any
-   other flag, so a stray argument can never turn the print into
-   an error.
-3. With no arguments it writes the excuse plus a newline to stdout
-   and returns; the process then exits 0 by itself, with no timers
-   or handles left open.
-
-The output is fully deterministic: the same line, byte for byte,
-on every run.
+- `main.ts` is written in plain JavaScript syntax (no type annotations, no
+  enums), so Node 22 runs it directly with no transform step.
+- The program reads no files, writes no files, and makes no network calls
+  unless you explicitly pass `--serve`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE) for the full text.
 
-## About this entry
-
-- Bounty: [The Funniest Excuse for Skipping a Meeting](https://make.fun/c/u-aldy998-the-funniest-excuse-for-skipping-a-meeting-b02ac334?utm_source=makefun&utm_medium=bounty&utm_campaign=funniest-excuse-skipping-meeting) on make.fun
-- Entrant: aizen99829
-- Format: program/v1 — a runnable program, graded by running it
-- Harness: program/v1, Node 22, no dependencies
+SPDX-License-Identifier: MIT

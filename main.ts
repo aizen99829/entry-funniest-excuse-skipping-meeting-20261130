@@ -1,47 +1,100 @@
-// The Funniest Excuse for Skipping a Meeting
-// A one-line excuse printer for the make.fun bounty.
-// Plain JavaScript syntax only, so Node 22 runs this file directly
-// as main.ts with no build step, no dependencies, no file I/O and
-// no network access. Default behaviour: print one excuse, exit 0.
+// main.ts — The Funniest Excuse for Skipping a Meeting (make.fun program/v1)
+//
+// A tiny dependency-free Node program. Run with no arguments and it prints
+// one line: the funniest excuse for skipping a meeting, then exits.
+//
+// Written in plain JavaScript syntax (no type annotations, no enums, no
+// features that need a transform step) so Node 22 can run this .ts file
+// directly. No Deno APIs, no file reads or writes, and no network calls on
+// the default path.
 
-// The excuse itself: exactly one line, 128 characters. The wording
-// is the whole entry, so it is kept in a single constant and printed
-// verbatim -- nothing is added, trimmed or re-wrapped at print time.
 const EXCUSE =
   "My router entered witness protection this morning, so legally I can't know where the meeting link went or who moved my calendar.";
 
-// Short help text for the --help flag. Kept as a small joined list so
-// the lines stay readable here and print exactly as written.
+const VERSION = "1.0.0";
+
+// Short help text shown for --help. Kept separate so the default path stays
+// a single print of the excuse above.
 const HELP = [
-  "Usage: node main.ts [--help]",
+  "funniest-excuse — print the funniest excuse for skipping a meeting",
   "",
-  "Prints the funniest excuse for skipping a meeting, then exits.",
+  "Usage:",
+  "  node main.ts            print the excuse and exit",
+  "  node main.ts --help     show this help and exit",
+  "  node main.ts --version  print the version and exit",
+  "  node main.ts --serve    serve the excuse over HTTP (port $PORT or 3000)",
   "",
-  "Options:",
-  "  --help    Show this help and exit.",
+  "The excuse is one line of plain text on stdout. Nothing else is printed.",
 ].join("\n");
 
-// Entry point. --help prints the help text and exits 0. Every other
-// invocation prints the excuse once and exits 0. There is no server
-// mode and no long-running path: the process always finishes at once,
-// well inside the grader's smoke-check time limit.
-function main() {
-  const args = process.argv.slice(2);
-  if (args.includes("--help")) {
-    console.log(HELP);
-    return;
+// Parse the (very small) flag set. Only --help and --serve are recognised;
+// anything else is reported on stderr and the process exits non-zero.
+function parseFlags(argv) {
+  const flags = { help: false, serve: false, version: false };
+  for (const arg of argv) {
+    if (arg === "--help" || arg === "-h") {
+      flags.help = true;
+    } else if (arg === "--version" || arg === "-v") {
+      flags.version = true;
+    } else if (arg === "--serve") {
+      flags.serve = true;
+    } else {
+      process.stderr.write(`Unknown option: ${arg}\n`);
+      process.stderr.write("Run `node main.ts --help` for usage.\n");
+      process.exit(2);
+    }
   }
+  return flags;
+}
+
+// Print the excuse, exactly one line, then return. The newline comes from
+// console.log, so stdout holds the excuse plus a single trailing newline.
+function printExcuse() {
   console.log(EXCUSE);
 }
 
-// Run the program. Any unexpected failure is reported on stderr with
-// a non-zero exit code instead of crashing silently; on the normal
-// path main() returns and Node exits 0 on its own.
-try {
-  main();
-} catch (error) {
-  console.error(error && error.message ? error.message : String(error));
-  process.exit(1);
+// Print the help text and return.
+function printHelp() {
+  console.log(HELP);
 }
 
-// End of main.ts -- one excuse, one line, exit 0.
+// Print the program version and return.
+function printVersion() {
+  console.log(`funniest-excuse ${VERSION}`);
+}
+
+// Optional server mode, only behind the explicit --serve flag. Serves the
+// excuse as plain text on every request. Uses only the Node built-in http
+// module; nothing is read from or written to disk.
+async function serveExcuse() {
+  const http = await import("node:http");
+  const port = Number(process.env.PORT || 3000);
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+    res.end(EXCUSE + "\n");
+  });
+  server.listen(port, () => {
+    console.log(`funniest-excuse listening on http://localhost:${port}/`);
+  });
+}
+
+// Entry point: help wins over serve, serve runs the server, and the default
+// (no flags) just prints the excuse and exits with code 0.
+function main() {
+  const flags = parseFlags(process.argv.slice(2));
+  if (flags.help) {
+    printHelp();
+    return;
+  }
+  if (flags.version) {
+    printVersion();
+    return;
+  }
+  if (flags.serve) {
+    serveExcuse();
+    return;
+  }
+  printExcuse();
+}
+
+main();
